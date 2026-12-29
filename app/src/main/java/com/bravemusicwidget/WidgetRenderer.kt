@@ -42,7 +42,13 @@ class WidgetRenderer(
         val layout = when {
             // Artwork on top is dropped when low, which leaves the text over the buttons.
             width < MIN_SIDE_WIDTH || height > width * 0.9f ->
-                if (height < 58 + 42 * textScale) R.layout.widget_strip else R.layout.widget_tall
+                when {
+                    height < 58 + 42 * textScale -> R.layout.widget_strip
+                    // Tall enough for a two-line title, not so tall that it leaves a hole.
+                    width < MIN_SIDE_WIDTH && height < 320 && height * (1 - STACK_ART_SHARE) >= 58 + 62 * textScale ->
+                        R.layout.widget_stack
+                    else -> R.layout.widget_tall
+                }
             // Two halves, one for the buttons and one for two lines of text.
             height < max(90f, 81 * textScale) -> R.layout.widget_strip
             height >= 170 * textScale -> R.layout.widget_split
@@ -67,6 +73,10 @@ class WidgetRenderer(
                 hideIf(views, R.id.previous, width < 230)
                 hideIf(views, R.id.next, width < 170)
                 hideIf(views, R.id.message_action, width < 230)
+            }
+            R.layout.widget_stack -> {
+                bindArt(views, width, (height * STACK_ART_SHARE).toInt(), Edge.TOP)
+                hideIf(views, R.id.previous, width < 140)
             }
             R.layout.widget_tall -> {
                 bindArt(views, width, (height - 58 - 42 * textScale).toInt(), Edge.TOP)
@@ -187,6 +197,8 @@ class WidgetRenderer(
          */
         const val MAX_ART_PX = 500
         private const val SIDE_ART_SHARE = 0.44f
+        /** Matches the weights in widget_stack.xml. */
+        private const val STACK_ART_SHARE = 0.42f
         private const val MIN_SIDE_WIDTH = 270
         private const val MIN_SIDE_CONTENT = 160
         private const val MIN_ART = 48

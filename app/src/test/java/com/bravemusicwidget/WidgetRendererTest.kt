@@ -82,9 +82,10 @@ class WidgetRendererTest {
     @Test fun `everything shown stays inside the widget at every size`() {
         for (scale in listOf(1f, 1.1f, 1.3f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
-            for (state in listOf(playing, PlayerState.Idle, PlayerState.NeedsAccess, PlayerState.BraveMissing)) {
+            val long = playing.copy(title = "A long song title that needs two lines")
+            for (state in listOf(playing, long, PlayerState.Idle, PlayerState.NeedsAccess, PlayerState.BraveMissing)) {
                 for (width in listOf(110, 130, 152, 180, 250, 269, 270, 322, 420)) {
-                    for (height in listOf(56, 89, 90, 94, 100, 106, 130, 169, 170, 224, 342, 420)) {
+                    for (height in listOf(56, 89, 90, 94, 100, 106, 130, 169, 170, 207, 218, 224, 319, 342, 420)) {
                         val view = draw(state, width, height)
                         for (id in listOf(R.id.art, R.id.title, R.id.subtitle, R.id.previous, R.id.play_pause, R.id.next, R.id.message_action)) {
                             val child = view.findViewById<View>(id)
@@ -127,13 +128,20 @@ class WidgetRendererTest {
         assertTrue("next is in the right third", next.centerX() > view.width * 2 / 3)
     }
 
-    @Test fun `2x2 fills the top with artwork`() {
-        val view = draw(playing, 152, 224)
-        val art = view.findViewById<View>(R.id.art).boundsIn(view)
-        assertEquals(0, art.top)
-        assertEquals(view.width, art.width())
-        assertTrue(art.height() > view.height / 2)
-        assertTrue(art.bottom <= view.findViewById<View>(R.id.title).boundsIn(view).top)
+    @Test fun `2x2 keeps the artwork low and leaves room for a two-line title and wide controls`() {
+        for (scale in listOf(1f, 1.1f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            val view = draw(playing.copy(title = "A long song title that needs two lines"), 152, 224)
+            val art = view.findViewById<View>(R.id.art).boundsIn(view)
+            assertEquals(0, art.top)
+            assertEquals(view.width, art.width())
+            assertTrue("artwork is under half", art.height() < view.height * 0.45)
+            val title = view.findViewById<TextView>(R.id.title)
+            assertEquals(2, title.lineCount)
+            assertTrue(title.fitsInside(view) && title.boundsIn(view).top >= art.bottom)
+            assertTrue(view.findViewById<View>(R.id.subtitle).fitsInside(view))
+            assertTrue(view.findViewById<View>(R.id.controls).width > view.width * 0.8)
+        }
     }
 
     @Test fun `all three buttons show at 4x2, 4x1 and 2x2`() {
