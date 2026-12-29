@@ -40,9 +40,11 @@ class WidgetRenderer(
         val textScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
         val sideArt = minOf(height, (width * SIDE_ART_SHARE).toInt(), width - MIN_SIDE_CONTENT)
         val layout = when {
-            // Two halves: text above, buttons below. Anything lower becomes a single row.
-            height < 100 * textScale -> R.layout.widget_strip
-            width < MIN_SIDE_WIDTH || height > width * 0.9f -> R.layout.widget_tall
+            // Artwork on top is dropped when low, which leaves the text over the buttons.
+            width < MIN_SIDE_WIDTH || height > width * 0.9f ->
+                if (height < 58 + 42 * textScale) R.layout.widget_strip else R.layout.widget_tall
+            // Two halves, one for the buttons and one for two lines of text.
+            height < max(90f, 81 * textScale) -> R.layout.widget_strip
             height >= 170 * textScale -> R.layout.widget_split
             else -> R.layout.widget_side
         }
@@ -61,7 +63,7 @@ class WidgetRenderer(
         }
         when (layout) {
             R.layout.widget_strip -> {
-                bindArt(views, if (width < 280) 0 else height, height, Edge.START)
+                bindArt(views, if (width - height < 220 * textScale) 0 else height, height, Edge.START)
                 hideIf(views, R.id.previous, width < 230)
                 hideIf(views, R.id.next, width < 170)
                 hideIf(views, R.id.message_action, width < 230)

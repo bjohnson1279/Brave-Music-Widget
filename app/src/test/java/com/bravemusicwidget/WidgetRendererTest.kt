@@ -80,11 +80,11 @@ class WidgetRendererTest {
     }
 
     @Test fun `everything shown stays inside the widget at every size`() {
-        for (scale in listOf(1f, 1.3f)) {
+        for (scale in listOf(1f, 1.1f, 1.3f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             for (state in listOf(playing, PlayerState.Idle, PlayerState.NeedsAccess, PlayerState.BraveMissing)) {
                 for (width in listOf(110, 130, 152, 180, 250, 269, 270, 322, 420)) {
-                    for (height in listOf(56, 99, 100, 106, 130, 169, 170, 224, 342, 420)) {
+                    for (height in listOf(56, 89, 90, 94, 100, 106, 130, 169, 170, 224, 342, 420)) {
                         val view = draw(state, width, height)
                         for (id in listOf(R.id.art, R.id.title, R.id.subtitle, R.id.previous, R.id.play_pause, R.id.next, R.id.message_action)) {
                             val child = view.findViewById<View>(id)
@@ -100,15 +100,18 @@ class WidgetRendererTest {
 
     private fun View.boundsIn(root: View) = Rect(0, 0, width, height).also { (root as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
 
-    @Test fun `4x1 docks the artwork left, with text above the buttons`() {
-        val view = draw(playing, 322, 106)
-        val art = view.findViewById<View>(R.id.art).boundsIn(view)
-        assertEquals(Rect(0, 0, art.right, view.height), art)
-        val subtitle = view.findViewById<View>(R.id.subtitle).boundsIn(view)
-        val controls = view.findViewById<View>(R.id.controls).boundsIn(view)
-        assertTrue(subtitle.left >= art.right && controls.left >= art.right)
-        assertTrue("text in the top half", subtitle.bottom <= view.height / 2)
-        assertTrue("buttons in the bottom half", controls.top >= view.height / 2)
+    @Test fun `4x1 docks the artwork left, with text above the buttons, also with larger text`() {
+        for (scale in listOf(1f, 1.1f, 1.3f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            val view = draw(playing, 322, 106)
+            val art = view.findViewById<View>(R.id.art).boundsIn(view)
+            assertEquals(Rect(0, 0, art.right, view.height), art)
+            val subtitle = view.findViewById<View>(R.id.subtitle).boundsIn(view)
+            val controls = view.findViewById<View>(R.id.controls).boundsIn(view)
+            assertTrue(subtitle.left >= art.right && controls.left >= art.right)
+            assertTrue("text in the top half at $scale", subtitle.bottom <= view.height / 2)
+            assertTrue("buttons in the bottom half at $scale", controls.top >= view.height / 2)
+        }
     }
 
     @Test fun `4x2 puts square artwork beside the text and spreads the buttons below`() {
@@ -183,6 +186,7 @@ class WidgetRendererTest {
         val art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
         Canvas(art).drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 300f, 300f, 0xFF3366CC.toInt(), 0xFFEE8855.toInt(), Shader.TileMode.CLAMP) })
         val track = playing.copy(title = "A fairly long song title here", artist = "Some Artist", art = art)
+        RuntimeEnvironment.setFontScale(1.1f)
         for (night in listOf("notnight", "night")) {
             RuntimeEnvironment.setQualifiers("+$night-xhdpi")
             for ((name, state) in mapOf("playing" to track, "idle" to PlayerState.Idle, "setup" to PlayerState.NeedsAccess)) {
