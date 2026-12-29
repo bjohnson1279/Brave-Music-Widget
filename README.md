@@ -1,1 +1,38 @@
-# Brave-Music-Widget
+# Brave Music Widget
+
+An Android Home screen widget that controls music already playing in the Brave
+browser, such as the Spotify and YouTube Music sites.
+
+- Artwork, title and artist, with previous, play/pause and next
+- Previous and next are dimmed when the site does not offer them
+- Tap the artwork or text to open Brave
+- Resizable, with light and dark looks
+
+Needs Android 10 or later.
+
+## Install
+
+1. Get the APK: open the latest **Build** run under Actions while signed in to
+   GitHub, download `brave-music-widget`, and unzip it.
+2. Open `app-debug.apk` on the phone and allow the install.
+3. Open **Brave Music Widget** and tap **Open notification access**, then turn it on.
+   If Android says "Restricted setting", use **Open App info**, the three dots,
+   **Allow restricted settings**, and try again.
+4. Tap **Add to Home screen**.
+
+### Updating
+
+Each GitHub build is signed with a temporary key, so uninstall the old version
+first. To install over it instead, save a debug keystore (Base64) as the
+repository secret `DEBUG_KEYSTORE_BASE64`. Never commit the keystore.
+
+## Privacy
+
+Android only shows media sessions to apps with notification access. The app has
+no internet permission, does not read notifications, and on Android 12 and later
+asks the system not to deliver any to it.
+
+## Develop
+
+`./gradlew testDebugUnitTest lintDebug assembleDebug` (JDK 21 and the Android SDK).
+The tests write pictures of the widget to `app/build/widget-previews`.

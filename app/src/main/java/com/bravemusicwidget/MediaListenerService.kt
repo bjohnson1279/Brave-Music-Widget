@@ -1,0 +1,70 @@
+package com.bravemusicwidget
+
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.service.notification.NotificationListenerService
+
+/**
+ * Redraws the widget when Brave's playback changes. Android requires a notification
+ * listener for access to media sessions; this one never reads a notification.
+ */
+class MediaListenerService : NotificationListenerService() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val redraw = Runnable { MusicWidgetProvider.updateAll(this) }
+    private var watched: List<MediaController> = emptyList()
+
+    private val sessionsChanged =
+        MediaSessionManager.OnActiveSessionsChangedListener { watch(it.orEmpty()) }
+
+    private val callback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) = scheduleRedraw()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = scheduleRedraw()
+        override fun onSessionDestroyed() = scheduleRedraw()
+    }
+
+    override fun onListenerConnected() {
+        val manager = getSystemService(MediaSessionManager::class.java)
+        val component = BraveMedia.listenerComponent(this)
+        try {
+            manager.removeOnActiveSessionsChangedListener(sessionsChanged)
+            manager.addOnActiveSessionsChangedListener(sessionsChanged, component, handler)
+            watch(manager.getActiveSessions(component))
+        } catch (_: SecurityException) {
+            scheduleRedraw() // Access was revoked while connecting.
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        stopWatching()
+        scheduleRedraw()
+    }
+
+    override fun onDestroy() {
+        stopWatching()
+        handler.removeCallbacks(redraw)
+        super.onDestroy()
+    }
+
+    private fun watch(sessions: List<MediaController>) {
+        watched.forEach { it.unregisterCallback(callback) }
+        watched = sessions.filter { it.packageName in BraveMedia.PACKAGES }
+        watched.forEach { it.registerCallback(callback, handler) }
+        scheduleRedraw()
+    }
+
+    private fun stopWatching() {
+        getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsChanged)
+        watched.forEach { it.unregisterCallback(callback) }
+        watched = emptyList()
+    }
+
+    /** A track change arrives as several callbacks at once; draw them together. */
+    private fun scheduleRedraw() {
+        handler.removeCallbacks(redraw)
+        handler.postDelayed(redraw, 100)
+    }
+}

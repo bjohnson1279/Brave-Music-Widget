@@ -1,0 +1,28 @@
+# Brave Music Widget: design
+
+**Why:** control music already playing in Brave on Android (mainly the Spotify and
+YouTube Music mobile sites) from the Home screen, without opening the browser.
+
+**Goals**
+- Show artwork, title and artist; play/pause, previous, next.
+- Dim previous/next when the site does not offer them.
+- Only Brave (stable, beta, nightly). Other players are ignored.
+- Tapping artwork or text opens Brave. Idle state offers "Open Brave".
+- Resizable: compact strip, standard, large artwork. Light and dark.
+
+**Non-goals:** playing audio itself, playlists, search, seeking, other browsers.
+
+**Constraints:** no INTERNET permission, no analytics, no runtime dependencies.
+Notification access is required by Android to read media sessions; the listener
+opts out of every notification category so no notification content is delivered
+(Android 12+). Android 10 (API 29) or later.
+
+**Approaches**
+1. *Native app widget + MediaSession* (chosen): the only way to control Brave.
+2. Brave extension: mobile Brave does not support these.
+3. Claude-hosted widget: cannot control another app.
+
+**Design:** `MediaListenerService` watches sessions and triggers redraws.
+`BraveMedia` finds Brave's session. `PlayerState` is the display model.
+`WidgetRenderer` turns it into RemoteViews. `MusicWidgetProvider` handles taps and
+looks the session up again on each tap, so a tap never depends on cached state.
