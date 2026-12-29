@@ -4,10 +4,13 @@ import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Shader
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import org.junit.Assert.assertEquals
@@ -76,16 +79,53 @@ class WidgetRendererTest {
         assertEquals(Intent(app, SetupActivity::class.java).component, shadowOf(app).nextStartedActivity.component)
     }
 
-    @Test fun `play and next stay inside the widget at every size`() {
-        for (state in listOf(playing, PlayerState.Idle, PlayerState.NeedsAccess)) {
-            for (width in listOf(180, 250, 320, 420)) for (height in listOf(56, 110, 119, 120, 219, 220, 420)) {
-                val view = draw(state, width, height)
-                for (id in listOf(R.id.play_pause, R.id.next, R.id.title, R.id.message_action)) {
-                    val child = view.findViewById<View>(id)
-                    if (!child.isShownWithin(view)) continue
-                    assertTrue("$state $width x $height ${app.resources.getResourceEntryName(id)}", child.fitsInside(view))
+    @Test fun `everything shown stays inside the widget at every size`() {
+        for (scale in listOf(1f, 1.3f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            for (state in listOf(playing, PlayerState.Idle, PlayerState.NeedsAccess, PlayerState.BraveMissing)) {
+                for (width in listOf(110, 130, 152, 180, 250, 269, 270, 322, 420)) {
+                    for (height in listOf(56, 99, 100, 106, 130, 169, 170, 224, 342, 420)) {
+                        val view = draw(state, width, height)
+                        for (id in listOf(R.id.art, R.id.title, R.id.subtitle, R.id.previous, R.id.play_pause, R.id.next, R.id.message_action)) {
+                            val child = view.findViewById<View>(id)
+                            if (!child.isShownWithin(view)) continue
+                            val name = app.resources.getResourceEntryName(id)
+                            assertTrue("$state $width x $height at $scale: $name", child.fitsInside(view))
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    private fun View.boundsIn(root: View) = Rect(0, 0, width, height).also { (root as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
+
+    @Test fun `4x2 and 4x1 dock the artwork left, with text above the buttons`() {
+        for (height in listOf(224, 106)) {
+            val view = draw(playing, 322, height)
+            val art = view.findViewById<View>(R.id.art).boundsIn(view)
+            assertEquals(Rect(0, 0, art.right, view.height), art)
+            val subtitle = view.findViewById<View>(R.id.subtitle).boundsIn(view)
+            val controls = view.findViewById<View>(R.id.controls).boundsIn(view)
+            assertTrue(subtitle.left >= art.right && controls.left >= art.right)
+            assertTrue("text in the top half", subtitle.bottom <= view.height / 2)
+            assertTrue("buttons in the bottom half", controls.top >= view.height / 2)
+        }
+    }
+
+    @Test fun `2x2 fills the top with artwork`() {
+        val view = draw(playing, 152, 224)
+        val art = view.findViewById<View>(R.id.art).boundsIn(view)
+        assertEquals(0, art.top)
+        assertEquals(view.width, art.width())
+        assertTrue(art.height() > view.height / 2)
+        assertTrue(art.bottom <= view.findViewById<View>(R.id.title).boundsIn(view).top)
+    }
+
+    @Test fun `all three buttons show at 4x2, 4x1 and 2x2`() {
+        for ((w, h) in listOf(322 to 224, 322 to 106, 152 to 224)) {
+            val view = draw(playing, w, h)
+            for (id in listOf(R.id.previous, R.id.play_pause, R.id.next)) assertTrue(view.findViewById<View>(id).isShownWithin(view))
         }
     }
 
@@ -111,11 +151,20 @@ class WidgetRendererTest {
         return true
     }
 
-    @Test fun `artwork becomes a small square`() {
-        val wide = WidgetRenderer.thumbnail(Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888))
-        assertEquals(WidgetRenderer.MAX_ART_PX, wide.width)
-        assertEquals(WidgetRenderer.MAX_ART_PX, wide.height)
-        assertEquals(1, WidgetRenderer.thumbnail(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)).width)
+    @Test fun `artwork is cropped to shape and kept small`() {
+        val source = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        val art = WidgetRenderer.crop(source, 500, 1000, WidgetRenderer.Edge.START, 100f)
+        assertEquals(WidgetRenderer.MAX_ART_PX, art.height)
+        assertEquals(WidgetRenderer.MAX_ART_PX / 2, art.width)
+        assertEquals("rounded at the widget's edge", 0, art.getPixel(0, 0))
+        assertEquals("square on the inside", Color.RED, art.getPixel(art.width - 1, 0))
+        assertEquals(1, WidgetRenderer.crop(source, 1, 1, WidgetRenderer.Edge.TOP, 0f).width)
+    }
+
+    @Test fun `two artworks fit Android's limit on a small screen`() {
+        val source = Bitmap.createBitmap(3000, 3000, Bitmap.Config.ARGB_8888)
+        val art = WidgetRenderer.crop(source, 3000, 3000, WidgetRenderer.Edge.TOP, 24f)
+        assertTrue(2 * art.byteCount <= 6 * 480 * 800)
     }
 
     /** Writes pictures to app/build/widget-previews for a person to look at. */
@@ -126,7 +175,7 @@ class WidgetRendererTest {
         for (night in listOf("notnight", "night")) {
             RuntimeEnvironment.setQualifiers("+$night-xhdpi")
             for ((name, state) in mapOf("playing" to track, "idle" to PlayerState.Idle, "setup" to PlayerState.NeedsAccess)) {
-                for ((w, h) in listOf(180 to 60, 340 to 60, 340 to 130, 250 to 130, 340 to 300)) {
+                for ((w, h) in listOf(322 to 224, 322 to 106, 152 to 224, 152 to 106, 340 to 60, 180 to 60, 322 to 342)) {
                     val view = draw(state, w, h)
                     val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
                     view.draw(Canvas(image))

@@ -23,7 +23,7 @@ class BraveListenerServiceTest {
 
     private fun redrawsAfterNotificationFrom(pkg: String): Boolean {
         val manager = AppWidgetManager.getInstance(app)
-        val id = shadowOf(manager).createWidget(MusicWidgetProvider::class.java, R.layout.widget_standard)
+        val id = shadowOf(manager).createWidget(MusicWidgetProvider::class.java, R.layout.widget_side)
         fun title() = shadowOf(manager).getViewFor(id).findViewById<TextView>(R.id.title)
         title().text = "stale"
         val service = Robolectric.buildService(BraveListenerService::class.java).create().get()

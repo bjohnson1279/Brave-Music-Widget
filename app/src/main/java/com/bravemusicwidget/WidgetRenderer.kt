@@ -7,11 +7,14 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Shader
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import kotlin.math.max
 import kotlin.math.min
 
 /** Draws one [PlayerState]. [braveActivity] is Brave's own link to the playing tab, if it gives one. */
@@ -20,7 +23,8 @@ class WidgetRenderer(
     private val state: PlayerState,
     private val braveActivity: PendingIntent? = null,
 ) {
-    private val art: Bitmap? = (state as? PlayerState.Active)?.art?.let(::thumbnail)
+    private val art: Bitmap? = (state as? PlayerState.Active)?.art
+    private val density = context.resources.displayMetrics.density
 
     /** Launchers report portrait as min width x max height, and landscape the other way round. */
     fun render(options: Bundle): RemoteViews {
@@ -34,10 +38,13 @@ class WidgetRenderer(
     /** Sizes in dp. */
     fun render(width: Int, height: Int): RemoteViews {
         val textScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
+        val sideArt = minOf(height, (width * SIDE_ART_SHARE).toInt(), width - MIN_SIDE_CONTENT)
         val layout = when {
-            height < 120 * textScale -> R.layout.widget_compact
-            height < 220 -> R.layout.widget_standard
-            else -> R.layout.widget_large
+            // Two halves: text above, buttons below. Anything lower becomes a single row.
+            height < 100 * textScale -> R.layout.widget_strip
+            width < MIN_SIDE_WIDTH || height > width * 0.9f -> R.layout.widget_tall
+            height >= 170 * textScale && width - sideArt >= 176 -> R.layout.widget_side_large
+            else -> R.layout.widget_side
         }
         val views = RemoteViews(context.packageName, layout)
         when (state) {
@@ -52,24 +59,63 @@ class WidgetRenderer(
                 views, R.string.missing_title, R.string.missing_text, null, openSetup(),
             )
         }
-        // Narrow widgets give up artwork first, then the previous button.
-        if (layout != R.layout.widget_large) {
-            views.setViewVisibility(R.id.art, if (width < 280) View.GONE else View.VISIBLE)
-        }
-        if (layout == R.layout.widget_compact) {
-            views.setViewVisibility(R.id.previous, if (width < 230) View.GONE else View.VISIBLE)
+        when (layout) {
+            R.layout.widget_strip -> {
+                bindArt(views, if (width < 280) 0 else height, height, Edge.START)
+                hideIf(views, R.id.previous, width < 230)
+                hideIf(views, R.id.next, width < 170)
+                hideIf(views, R.id.message_action, width < 230)
+            }
+            R.layout.widget_tall -> {
+                bindArt(views, width, (height - 58 - 42 * textScale).toInt(), Edge.TOP)
+                hideIf(views, R.id.previous, width < 140)
+            }
+            else -> {
+                bindArt(views, sideArt, height, Edge.START)
+                views.setInt(R.id.art, "setMaxWidth", (sideArt * density).toInt())
+            }
         }
         return views
     }
+
+    private fun hideIf(views: RemoteViews, id: Int, hide: Boolean) {
+        if (hide) views.setViewVisibility(id, View.GONE)
+    }
+
+    /** Artwork touches the widget's edge, so it carries the widget's rounded corners there. */
+    private fun bindArt(views: RemoteViews, width: Int, height: Int, edge: Edge) {
+        val visible = width >= MIN_ART && height >= MIN_ART
+        views.setViewVisibility(R.id.art, if (visible) View.VISIBLE else View.GONE)
+        if (!visible) return
+        val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val corners = if (edge == Edge.START && rtl) Edge.END else edge
+        val radius = context.resources.getDimension(R.dimen.widget_radius)
+        val source = art ?: placeholder()
+        views.setImageViewBitmap(
+            R.id.art, crop(source, (width * density).toInt(), (height * density).toInt(), corners, radius),
+        )
+    }
+
+    private fun placeholder(): Bitmap {
+        val size = (160 * density).toInt()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(context.getColor(R.color.widget_art_background))
+        context.getDrawable(R.drawable.art_note)!!.run {
+            val inset = size / 3
+            setBounds(inset, inset, size - inset, size - inset)
+            draw(canvas)
+        }
+        return bitmap
+    }
+
+    enum class Edge { START, END, TOP }
 
     private fun bindActive(views: RemoteViews, state: PlayerState.Active) {
         views.setTextViewText(R.id.title, state.title ?: context.getString(R.string.unknown_title))
         views.setTextViewText(R.id.subtitle, state.artist ?: context.getString(R.string.brave))
         views.setViewVisibility(R.id.controls, View.VISIBLE)
         views.setViewVisibility(R.id.message_action, View.GONE)
-
-        if (art != null) views.setImageViewBitmap(R.id.art, art)
-        else views.setImageViewResource(R.id.art, R.drawable.art_placeholder)
 
         views.setImageViewResource(R.id.play_pause, if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
         views.setContentDescription(
@@ -90,7 +136,6 @@ class WidgetRenderer(
     private fun bindMessage(views: RemoteViews, title: Int, text: Int, button: Int?, intent: PendingIntent) {
         views.setTextViewText(R.id.title, context.getString(title))
         views.setTextViewText(R.id.subtitle, context.getString(text))
-        views.setImageViewResource(R.id.art, R.drawable.art_placeholder)
         views.setViewVisibility(R.id.controls, View.GONE)
         views.setViewVisibility(R.id.message_action, if (button == null) View.GONE else View.VISIBLE)
         if (button != null) views.setTextViewText(R.id.message_action, context.getString(button))
@@ -115,27 +160,55 @@ class WidgetRenderer(
         PendingIntent.getBroadcast(context, 0, Intent(context, MusicWidgetProvider::class.java).setAction(action), FLAGS)
 
     companion object {
-        const val MAX_ART_PX = 400
+        /**
+         * Android refuses a widget whose pictures take more than 6 bytes per screen pixel, and an
+         * update holds two: portrait and landscape. This fits a 480 x 800 screen.
+         */
+        const val MAX_ART_PX = 500
+        private const val SIDE_ART_SHARE = 0.44f
+        private const val MIN_SIDE_WIDTH = 270
+        private const val MIN_SIDE_CONTENT = 160
+        private const val MIN_ART = 48
         private const val DISABLED_ALPHA = 80
         private const val DEFAULT_WIDTH = 250
         private const val DEFAULT_HEIGHT = 110
         private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-        /** A rounded square, small enough that Android accepts it in a widget update. */
-        fun thumbnail(source: Bitmap): Bitmap {
-            val side = min(source.width, source.height)
-            val size = min(side, MAX_ART_PX)
-            val left = (source.width - side) / 2
-            val top = (source.height - side) / 2
-            val square = Bitmap.createBitmap(source, left, top, side, side)
-            val scaled = Bitmap.createScaledBitmap(square, size, size, true)
-            val result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        /**
+         * The middle of [source] in the shape [width] x [height], rounded where it meets the
+         * widget's corners, and small enough that Android accepts it in a widget update.
+         */
+        fun crop(source: Bitmap, width: Int, height: Int, edge: Edge, radius: Float): Bitmap {
+            val limit = min(1f, MAX_ART_PX / max(width, height).toFloat())
+            val w = max(1, (width * limit).toInt())
+            val h = max(1, (height * limit).toInt())
+            val fill = max(w / source.width.toFloat(), h / source.height.toFloat())
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                    setLocalMatrix(
+                        Matrix().apply {
+                            setScale(fill, fill)
+                            postTranslate((w - source.width * fill) / 2, (h - source.height * fill) / 2)
+                        },
+                    )
+                }
             }
-            val radius = size / 8f
-            Canvas(result).drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), radius, radius, paint)
-            return result
+            val r = radius * limit
+            fun corner(rounded: Boolean) = if (rounded) r else 0f
+            val topLeft = corner(edge != Edge.END)
+            val topRight = corner(edge != Edge.START)
+            val bottomRight = corner(edge == Edge.END)
+            val bottomLeft = corner(edge == Edge.START)
+            val shape = Path().apply {
+                addRoundRect(
+                    0f, 0f, w.toFloat(), h.toFloat(),
+                    floatArrayOf(
+                        topLeft, topLeft, topRight, topRight, bottomRight, bottomRight, bottomLeft, bottomLeft,
+                    ),
+                    Path.Direction.CW,
+                )
+            }
+            return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).drawPath(shape, paint) }
         }
     }
 }
