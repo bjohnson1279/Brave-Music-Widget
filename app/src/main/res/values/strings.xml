@@ -18,6 +18,10 @@
     <string name="missing_title">Brave not found</string>
     <string name="missing_text">Install Brave to use this widget</string>
 
+    <string name="car_name">Brave Music</string>
+    <string name="car_idle">Start music in Brave on your phone</string>
+    <string name="car_access">Open Brave Music Widget on your phone</string>
+
     <string name="setup_intro">Control music playing in Brave from your Home screen.</string>
     <string name="setup_access">1. Allow notification access</string>
     <string name="setup_access_why">Android requires this before an app can see what is playing. Brave\'s media notification also wakes the widget. This app has no internet permission and never reads what notifications say.</string>

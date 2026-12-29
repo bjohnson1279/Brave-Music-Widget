@@ -9,7 +9,7 @@ import java.util.Locale
 
 /** A short history for troubleshooting. It stays on the phone unless the user copies it. */
 object EventLog {
-    const val MAX_EVENTS = 60
+    const val MAX_EVENTS = 200
     private const val KEY = "events"
 
     private fun prefs(context: Context) = context.getSharedPreferences("event_log", Context.MODE_PRIVATE)

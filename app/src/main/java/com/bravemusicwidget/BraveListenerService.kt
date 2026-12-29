@@ -21,7 +21,11 @@ import android.service.notification.StatusBarNotification
  */
 class BraveListenerService : NotificationListenerService() {
     private val handler = Handler(Looper.getMainLooper())
-    private val redraw = Runnable { MusicWidgetProvider.updateAll(this) }
+    private val redraw = Runnable {
+        MusicWidgetProvider.updateAll(this)
+        CarMediaService.refresh()
+    }
+    private var lastLoggedTitle: String? = null
     private var lastLoggedState: Int? = null
     private var watched: List<MediaController> = emptyList()
 
@@ -41,7 +45,11 @@ class BraveListenerService : NotificationListenerService() {
         }
 
         override fun onMetadataChanged(metadata: MediaMetadata?) {
-            EventLog.add(this@BraveListenerService, "metadata: ${metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)}")
+            val title = metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)?.toString()
+            if (title != lastLoggedTitle) {
+                lastLoggedTitle = title
+                EventLog.add(this@BraveListenerService, "metadata: $title")
+            }
             scheduleRedraw()
         }
 
