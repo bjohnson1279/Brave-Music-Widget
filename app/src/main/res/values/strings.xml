@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Brave Music Widget</string>
+    <string name="widget_description">Controls for music playing in Brave</string>
+    <string name="brave">Brave</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Previous track</string>
+    <string name="next">Next track</string>
+    <string name="artwork">Open Brave</string>
+    <string name="unknown_title">Playing in Brave</string>
+    <string name="idle_title">Nothing playing</string>
+    <string name="idle_text">Start music in Brave</string>
+    <string name="open_brave">Open Brave</string>
+    <string name="access_title">Setup needed</string>
+    <string name="access_text">Allow notification access</string>
+    <string name="set_up">Set up</string>
+    <string name="missing_title">Brave not found</string>
+    <string name="missing_text">Install Brave to use this widget</string>
+
+    <string name="setup_intro">Control music playing in Brave from your Home screen.</string>
+    <string name="setup_access">1. Allow notification access</string>
+    <string name="setup_access_why">Android requires this before an app can see what is playing. Brave\'s media notification also wakes the widget. This app has no internet permission and never reads what notifications say.</string>
+    <string name="status_on">Status: allowed</string>
+    <string name="status_off">Status: not allowed yet</string>
+    <string name="grant_access">Open notification access</string>
+    <string name="setup_restricted">Switch blocked by a \"Restricted setting\" message? Open App info, tap the three dots at the top right, choose Allow restricted settings, then try again.</string>
+    <string name="app_info">Open App info</string>
+    <string name="setup_widget">2. Add the widget</string>
+    <string name="setup_widget_how">Tap below, or touch and hold your Home screen and look under Widgets.</string>
+    <string name="add_widget">Add to Home screen</string>
+    <string name="setup_trouble">Troubleshooting</string>
+    <string name="setup_trouble_how">Copies a short history of what the widget saw, including recent track titles from Brave and the names of other apps playing media. Nothing is sent anywhere.</string>
+    <string name="copy_report">Copy report</string>
+    <string name="report_copied">Report copied</string>
+</resources>
