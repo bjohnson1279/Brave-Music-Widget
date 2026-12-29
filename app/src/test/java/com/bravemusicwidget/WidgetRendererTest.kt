@@ -100,17 +100,28 @@ class WidgetRendererTest {
 
     private fun View.boundsIn(root: View) = Rect(0, 0, width, height).also { (root as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
 
-    @Test fun `4x2 and 4x1 dock the artwork left, with text above the buttons`() {
-        for (height in listOf(224, 106)) {
-            val view = draw(playing, 322, height)
-            val art = view.findViewById<View>(R.id.art).boundsIn(view)
-            assertEquals(Rect(0, 0, art.right, view.height), art)
-            val subtitle = view.findViewById<View>(R.id.subtitle).boundsIn(view)
-            val controls = view.findViewById<View>(R.id.controls).boundsIn(view)
-            assertTrue(subtitle.left >= art.right && controls.left >= art.right)
-            assertTrue("text in the top half", subtitle.bottom <= view.height / 2)
-            assertTrue("buttons in the bottom half", controls.top >= view.height / 2)
-        }
+    @Test fun `4x1 docks the artwork left, with text above the buttons`() {
+        val view = draw(playing, 322, 106)
+        val art = view.findViewById<View>(R.id.art).boundsIn(view)
+        assertEquals(Rect(0, 0, art.right, view.height), art)
+        val subtitle = view.findViewById<View>(R.id.subtitle).boundsIn(view)
+        val controls = view.findViewById<View>(R.id.controls).boundsIn(view)
+        assertTrue(subtitle.left >= art.right && controls.left >= art.right)
+        assertTrue("text in the top half", subtitle.bottom <= view.height / 2)
+        assertTrue("buttons in the bottom half", controls.top >= view.height / 2)
+    }
+
+    @Test fun `4x2 puts square artwork beside the text and spreads the buttons below`() {
+        val view = draw(playing, 322, 224)
+        val half = view.height / 2
+        assertEquals(Rect(0, 0, half, half), view.findViewById<View>(R.id.art).boundsIn(view))
+        val title = view.findViewById<View>(R.id.title).boundsIn(view)
+        assertTrue(title.left >= half && title.bottom <= half)
+        val (previous, play, next) = listOf(R.id.previous, R.id.play_pause, R.id.next).map { view.findViewById<View>(it).boundsIn(view) }
+        assertTrue(previous.top >= half)
+        assertEquals("play is centred", view.width / 2f, play.exactCenterX(), 1f)
+        assertTrue("previous is in the left third", previous.centerX() < view.width / 3)
+        assertTrue("next is in the right third", next.centerX() > view.width * 2 / 3)
     }
 
     @Test fun `2x2 fills the top with artwork`() {

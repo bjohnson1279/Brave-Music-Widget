@@ -43,7 +43,7 @@ class WidgetRenderer(
             // Two halves: text above, buttons below. Anything lower becomes a single row.
             height < 100 * textScale -> R.layout.widget_strip
             width < MIN_SIDE_WIDTH || height > width * 0.9f -> R.layout.widget_tall
-            height >= 170 * textScale && width - sideArt >= 176 -> R.layout.widget_side_large
+            height >= 170 * textScale -> R.layout.widget_split
             else -> R.layout.widget_side
         }
         val views = RemoteViews(context.packageName, layout)
@@ -70,6 +70,10 @@ class WidgetRenderer(
                 bindArt(views, width, (height - 58 - 42 * textScale).toInt(), Edge.TOP)
                 hideIf(views, R.id.previous, width < 140)
             }
+            R.layout.widget_split -> {
+                bindArt(views, height / 2, height / 2, Edge.TOP_START)
+                views.setInt(R.id.art, "setMaxWidth", (height / 2 * density).toInt())
+            }
             else -> {
                 bindArt(views, sideArt, height, Edge.START)
                 views.setInt(R.id.art, "setMaxWidth", (sideArt * density).toInt())
@@ -88,7 +92,7 @@ class WidgetRenderer(
         views.setViewVisibility(R.id.art, if (visible) View.VISIBLE else View.GONE)
         if (!visible) return
         val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val corners = if (edge == Edge.START && rtl) Edge.END else edge
+        val corners = if (rtl) edge.mirrored() else edge
         val radius = context.resources.getDimension(R.dimen.widget_radius)
         val source = art ?: placeholder()
         views.setImageViewBitmap(
@@ -109,7 +113,22 @@ class WidgetRenderer(
         return bitmap
     }
 
-    enum class Edge { START, END, TOP }
+    /** Where artwork touches the widget's outline, and so which of its corners are round. */
+    enum class Edge(val topLeft: Boolean, val topRight: Boolean, val bottomRight: Boolean, val bottomLeft: Boolean) {
+        START(true, false, false, true),
+        END(false, true, true, false),
+        TOP(true, true, false, false),
+        TOP_START(true, false, false, false),
+        TOP_END(false, true, false, false);
+
+        fun mirrored() = when (this) {
+            START -> END
+            END -> START
+            TOP -> TOP
+            TOP_START -> TOP_END
+            TOP_END -> TOP_START
+        }
+    }
 
     private fun bindActive(views: RemoteViews, state: PlayerState.Active) {
         views.setTextViewText(R.id.title, state.title ?: context.getString(R.string.unknown_title))
@@ -195,10 +214,10 @@ class WidgetRenderer(
             }
             val r = radius * limit
             fun corner(rounded: Boolean) = if (rounded) r else 0f
-            val topLeft = corner(edge != Edge.END)
-            val topRight = corner(edge != Edge.START)
-            val bottomRight = corner(edge == Edge.END)
-            val bottomLeft = corner(edge == Edge.START)
+            val topLeft = corner(edge.topLeft)
+            val topRight = corner(edge.topRight)
+            val bottomRight = corner(edge.bottomRight)
+            val bottomLeft = corner(edge.bottomLeft)
             val shape = Path().apply {
                 addRoundRect(
                     0f, 0f, w.toFloat(), h.toFloat(),

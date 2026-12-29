@@ -6,7 +6,7 @@ browser, such as the Spotify and YouTube Music sites.
 - Artwork, title and artist, with previous, play/pause and next
 - Previous and next are dimmed when the site does not offer them
 - Tap the artwork or text to open Brave
-- Resizable: artwork on the left at 4x2 and 4x1, on top at 2x2, with light and dark looks
+- Resizable: 4x2, 4x1 and 2x2 each have their own layout, with light and dark looks
 
 Needs Android 10 or later.
 

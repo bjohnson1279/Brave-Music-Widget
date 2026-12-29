@@ -8,8 +8,9 @@ YouTube Music mobile sites) from the Home screen, without opening the browser.
 - Dim previous/next when the site does not offer them.
 - Only Brave (stable, beta, nightly). Other players are ignored.
 - Tapping artwork or text opens Brave. Idle state offers "Open Brave".
-- Resizable, light and dark. 4x2 and 4x1: artwork fills the left side, text in the top half,
-  buttons in the bottom half. 2x2 and tall shapes: artwork on top. Very low: a single row.
+- Resizable, light and dark. 4x2: square artwork top left with the text beside it, buttons
+  across the full bottom half. 4x1: artwork fills the left side, text above buttons.
+  2x2 and tall shapes: artwork on top. Very low: a single row.
   Artwork is cropped to fill its area.
 
 **Non-goals:** playing audio itself, playlists, search, seeking, other browsers.
