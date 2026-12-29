@@ -22,6 +22,10 @@ opts out of every notification category so no notification content is delivered
 2. Brave extension: mobile Brave does not support these.
 3. Claude-hosted widget: cannot control another app.
 
+**Several tabs:** Chromium gives each tab its own media session, and a tab the user
+has left can still claim to be playing. `SessionPicker` shows the playing tab whose
+track is newest. After a pause from the widget it stays on that tab.
+
 **Design:** `MediaListenerService` watches sessions and triggers redraws.
 `BraveMedia` finds Brave's session. `PlayerState` is the display model.
 `WidgetRenderer` turns it into RemoteViews. `MusicWidgetProvider` handles taps and

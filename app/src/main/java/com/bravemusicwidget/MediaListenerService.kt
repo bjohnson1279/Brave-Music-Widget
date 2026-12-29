@@ -15,6 +15,7 @@ import android.service.notification.NotificationListenerService
 class MediaListenerService : NotificationListenerService() {
     private val handler = Handler(Looper.getMainLooper())
     private val redraw = Runnable { MusicWidgetProvider.updateAll(this) }
+    private var lastLoggedState: Int? = null
     private var watched: List<MediaController> = emptyList()
 
     private val sessionsChanged =
@@ -25,7 +26,10 @@ class MediaListenerService : NotificationListenerService() {
 
     private val callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
-            EventLog.add(this@MediaListenerService, "playback: state=${state?.state}")
+            if (state?.state != lastLoggedState) {
+                lastLoggedState = state?.state
+                EventLog.add(this@MediaListenerService, "playback: state=${state?.state}")
+            }
             scheduleRedraw()
         }
 

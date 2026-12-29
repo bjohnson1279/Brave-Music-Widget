@@ -9,6 +9,8 @@ import android.media.session.MediaSessionManager
 
 /** Finds Brave and its media session. */
 object BraveMedia {
+    private val picker = SessionPicker()
+
     val PACKAGES = listOf("com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly")
 
     fun listenerComponent(context: Context) = ComponentName(context, MediaListenerService::class.java)
@@ -29,10 +31,22 @@ object BraveMedia {
         }
     }
 
-    /** Brave's session, preferring one that is playing if several channels are installed. */
+    /** The Brave tab to show and control. */
     fun pick(controllers: List<MediaController>): MediaController? {
         val brave = controllers.filter { it.packageName in PACKAGES }
-        return brave.firstOrNull { it.playbackState.isPlaying() } ?: brave.firstOrNull()
+        val key = picker.pick(
+            brave.map {
+                val state = PlayerState.from(it.metadata, it.playbackState)
+                SessionPicker.Session(it.sessionToken, state.title, state.isPlaying)
+            },
+        )
+        return brave.firstOrNull { it.sessionToken == key }
+    }
+
+    /** Pauses, and keeps the widget on this tab so that the next tap resumes it. */
+    fun pause(controller: MediaController) {
+        picker.pausedByUser(controller.sessionToken)
+        controller.transportControls.pause()
     }
 
     fun launchIntent(context: Context): Intent? =

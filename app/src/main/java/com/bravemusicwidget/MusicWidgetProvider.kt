@@ -32,7 +32,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
         when (action) {
             ACTION_PREVIOUS -> transport.skipToPrevious()
             ACTION_NEXT -> transport.skipToNext()
-            else -> if (controller.playbackState.isPlaying()) transport.pause() else transport.play()
+            else -> if (controller.playbackState.isPlaying()) BraveMedia.pause(controller) else transport.play()
         }
     }
 
@@ -40,6 +40,8 @@ class MusicWidgetProvider : AppWidgetProvider() {
         const val ACTION_PLAY_PAUSE = "com.bravemusicwidget.PLAY_PAUSE"
         const val ACTION_PREVIOUS = "com.bravemusicwidget.PREVIOUS"
         const val ACTION_NEXT = "com.bravemusicwidget.NEXT"
+
+        private var lastDrew: String? = null
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -53,7 +55,11 @@ class MusicWidgetProvider : AppWidgetProvider() {
                 val state = BraveMedia.state(context, controller)
                 val renderer = WidgetRenderer(context, state, controller?.sessionActivity)
                 ids.forEach { manager.updateAppWidget(it, renderer.render(manager.getAppWidgetOptions(it))) }
-                EventLog.add(context, "drew: ${(state as? PlayerState.Active)?.title ?: state.javaClass.simpleName}")
+                val drew = (state as? PlayerState.Active)?.let { "${it.title} playing=${it.isPlaying}" } ?: "$state"
+                if (drew != lastDrew) {
+                    lastDrew = drew
+                    EventLog.add(context, "drew: $drew")
+                }
             } catch (e: RuntimeException) {
                 EventLog.add(context, "draw failed: $e at ${e.stackTrace.firstOrNull()}")
                 throw e
