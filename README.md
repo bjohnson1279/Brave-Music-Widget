@@ -26,7 +26,24 @@ Each GitHub build is signed with a temporary key, so uninstall the old version
 first. To install over it instead, save a debug keystore (Base64) as the
 repository secret `DEBUG_KEYSTORE_BASE64`. Never commit the keystore.
 
+## Android Auto (prototype)
+
+The app can show what Brave is playing on the car screen, with play, pause, next
+and previous. The sound still comes from Brave. It cannot browse, search or start
+music when no Brave tab has a player loaded.
+
+Android Auto hides apps that did not come from Google Play. To show this one:
+
+1. In Android Auto's settings on the phone, tap **Version** until it offers
+   developer settings, and accept.
+2. Open the three-dot menu, then **Developer settings**, and turn on **Unknown sources**.
+3. Reconnect the phone to the car and look for **Brave** among the apps.
+
 ## Privacy
+
+Only Android Auto and Google's assistants may connect to the car service. Every
+other app is refused.
+
 
 Android only shows media sessions to apps with notification access. Android 17
 also freezes such an app until a notification arrives, so the app lets silent and
