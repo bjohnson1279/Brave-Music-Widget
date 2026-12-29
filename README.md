@@ -28,9 +28,12 @@ repository secret `DEBUG_KEYSTORE_BASE64`. Never commit the keystore.
 
 ## Privacy
 
-Android only shows media sessions to apps with notification access. The app has
-no internet permission, does not read notifications, and on Android 12 and later
-asks the system not to deliver any to it.
+Android only shows media sessions to apps with notification access. Android 17
+also freezes such an app until a notification arrives, so the app lets silent and
+ongoing notifications (the kind media players use) wake it. It checks only which
+app sent one, ignores all but Brave's, never reads or stores the content, and has
+no internet permission. On Android 12 and later, conversations and alerting
+notifications are not delivered to it at all.
 
 ## Troubleshooting
 

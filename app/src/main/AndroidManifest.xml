@@ -37,17 +37,17 @@
 
         <!-- Needed only so Android lets us see media sessions. -->
         <service
-            android:name=".MediaListenerService"
+            android:name=".BraveListenerService"
             android:exported="false"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
-            <!-- Opt out of every category: no notification is delivered to the app (Android 12+). -->
+            <!-- Only media-style notifications wake the app; see BraveListenerService before changing this. -->
             <meta-data
                 android:name="android.service.notification.disabled_filter_types"
-                android:value="conversations|alerting|silent|ongoing" />
+                android:value="conversations|alerting" />
         </service>
     </application>
 </manifest>

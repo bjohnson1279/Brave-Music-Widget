@@ -13,7 +13,7 @@ object BraveMedia {
 
     val PACKAGES = listOf("com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly")
 
-    fun listenerComponent(context: Context) = ComponentName(context, MediaListenerService::class.java)
+    fun listenerComponent(context: Context) = ComponentName(context, BraveListenerService::class.java)
 
     fun hasAccess(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java)

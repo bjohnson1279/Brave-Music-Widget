@@ -7,12 +7,19 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 
 /**
  * Redraws the widget when Brave's playback changes. Android requires a notification
- * listener for access to media sessions; this one never reads a notification.
+ * listener for access to media sessions; this one never reads what a notification says.
+ *
+ * Android 17 freezes listeners between notifications, and media session callbacks do not wake
+ * them. Brave updates its media notification with every change, so that is what wakes this one.
+ *
+ * Android keeps a listener's notification filter for as long as the app is installed, whatever
+ * later versions declare. Changing the filter in the manifest means renaming this class.
  */
-class MediaListenerService : NotificationListenerService() {
+class BraveListenerService : NotificationListenerService() {
     private val handler = Handler(Looper.getMainLooper())
     private val redraw = Runnable { MusicWidgetProvider.updateAll(this) }
     private var lastLoggedState: Int? = null
@@ -28,18 +35,18 @@ class MediaListenerService : NotificationListenerService() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             if (state?.state != lastLoggedState) {
                 lastLoggedState = state?.state
-                EventLog.add(this@MediaListenerService, "playback: state=${state?.state}")
+                EventLog.add(this@BraveListenerService, "playback: state=${state?.state}")
             }
             scheduleRedraw()
         }
 
         override fun onMetadataChanged(metadata: MediaMetadata?) {
-            EventLog.add(this@MediaListenerService, "metadata: ${metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)}")
+            EventLog.add(this@BraveListenerService, "metadata: ${metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)}")
             scheduleRedraw()
         }
 
         override fun onSessionDestroyed() {
-            EventLog.add(this@MediaListenerService, "session destroyed")
+            EventLog.add(this@BraveListenerService, "session destroyed")
             scheduleRedraw()
         }
     }
@@ -61,6 +68,14 @@ class MediaListenerService : NotificationListenerService() {
         EventLog.add(this, "listener disconnected")
         stopWatching()
         scheduleRedraw()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = onNotification(sbn)
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = onNotification(sbn)
+
+    private fun onNotification(sbn: StatusBarNotification) {
+        if (sbn.packageName in BraveMedia.PACKAGES) scheduleRedraw()
     }
 
     override fun onDestroy() {

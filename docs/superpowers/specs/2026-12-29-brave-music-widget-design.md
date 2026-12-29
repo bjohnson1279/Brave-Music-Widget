@@ -14,8 +14,9 @@ YouTube Music mobile sites) from the Home screen, without opening the browser.
 
 **Constraints:** no INTERNET permission, no analytics, no runtime dependencies.
 Notification access is required by Android to read media sessions; the listener
-opts out of every notification category so no notification content is delivered
-(Android 12+). Android 10 (API 29) or later.
+opts out of conversations and alerting notifications. Silent and ongoing ones must
+get through: Android 17 freezes listeners, and only a notification wakes them. The
+listener checks the sending app and nothing else. Android 10 (API 29) or later.
 
 **Approaches**
 1. *Native app widget + MediaSession* (chosen): the only way to control Brave.
@@ -26,7 +27,7 @@ opts out of every notification category so no notification content is delivered
 has left can still claim to be playing. `SessionPicker` shows the playing tab whose
 track is newest. After a pause from the widget it stays on that tab.
 
-**Design:** `MediaListenerService` watches sessions and triggers redraws.
+**Design:** `BraveListenerService` watches sessions and triggers redraws.
 `BraveMedia` finds Brave's session. `PlayerState` is the display model.
 `WidgetRenderer` turns it into RemoteViews. `MusicWidgetProvider` handles taps and
 looks the session up again on each tap, so a tap never depends on cached state.
