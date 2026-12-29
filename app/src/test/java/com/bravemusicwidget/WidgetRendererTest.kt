@@ -80,12 +80,12 @@ class WidgetRendererTest {
     }
 
     @Test fun `everything shown stays inside the widget at every size`() {
-        for (scale in listOf(1f, 1.1f, 1.3f, 2f)) {
+        for (scale in listOf(1f, 1.15f, 1.3f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             val long = playing.copy(title = "A long song title that needs two lines")
             for (state in listOf(playing, long, PlayerState.Idle, PlayerState.NeedsAccess, PlayerState.BraveMissing)) {
                 for (width in listOf(110, 130, 152, 180, 250, 269, 270, 322, 420)) {
-                    for (height in listOf(56, 89, 90, 94, 100, 106, 130, 169, 170, 207, 218, 224, 319, 342, 420)) {
+                    for (height in listOf(56, 80, 84, 89, 90, 94, 100, 106, 130, 169, 170, 207, 218, 224, 319, 342, 420)) {
                         val view = draw(state, width, height)
                         for (id in listOf(R.id.art, R.id.title, R.id.subtitle, R.id.previous, R.id.play_pause, R.id.next, R.id.message_action)) {
                             val child = view.findViewById<View>(id)
@@ -102,7 +102,7 @@ class WidgetRendererTest {
     private fun View.boundsIn(root: View) = Rect(0, 0, width, height).also { (root as ViewGroup).offsetDescendantRectToMyCoords(this, it) }
 
     @Test fun `4x1 docks the artwork left, with text above the buttons, also with larger text`() {
-        for (scale in listOf(1f, 1.1f, 1.3f)) {
+        for (scale in listOf(1f, 1.15f, 1.3f)) {
             RuntimeEnvironment.setFontScale(scale)
             val view = draw(playing, 322, 106)
             val art = view.findViewById<View>(R.id.art).boundsIn(view)
@@ -129,9 +129,9 @@ class WidgetRendererTest {
     }
 
     @Test fun `2x2 keeps the artwork low and leaves room for a two-line title and wide controls`() {
-        for (scale in listOf(1f, 1.1f)) {
+        for (scale in listOf(1f, 1.15f)) for (height in listOf(212, 224)) {
             RuntimeEnvironment.setFontScale(scale)
-            val view = draw(playing.copy(title = "A long song title that needs two lines"), 152, 224)
+            val view = draw(playing.copy(title = "A long song title that needs two lines"), 152, height)
             val art = view.findViewById<View>(R.id.art).boundsIn(view)
             assertEquals(0, art.top)
             assertEquals(view.width, art.width())
@@ -144,10 +144,36 @@ class WidgetRendererTest {
         }
     }
 
-    @Test fun `all three buttons show at 4x2, 4x1 and 2x2`() {
-        for ((w, h) in listOf(322 to 224, 322 to 106, 152 to 224)) {
+    @Test fun `4x2 leaves no lone word on a second line`() {
+        RuntimeEnvironment.setFontScale(1.15f)
+        fun title(text: String) = draw(playing.copy(title = text), 322, 224).findViewById<TextView>(R.id.title)
+        assertEquals(1, title("You're Gonna Get It").lineCount)
+        val long = title("You're Gonna Get It All Night Long")
+        assertEquals(2, long.lineCount)
+        val (first, second) = listOf(0, 1).map { long.layout.getLineWidth(it) }
+        assertTrue("lines are balanced: $first, $second", second > first / 2)
+        assertTrue(title("Song").textSize > title("You're Gonna Get It").textSize)
+    }
+
+    @Test fun `3x2 keeps the larger artwork above one line of title`() {
+        RuntimeEnvironment.setFontScale(1.15f)
+        val view = draw(playing.copy(title = "You're Gonna Get It"), 238, 224)
+        assertTrue(view.findViewById<View>(R.id.art).height > view.height / 2)
+        assertEquals(1, view.findViewById<TextView>(R.id.title).lineCount)
+    }
+
+    @Test fun `2x1 fits a middling title without cutting it off`() {
+        RuntimeEnvironment.setQualifiers("+xxhdpi")
+        RuntimeEnvironment.setFontScale(1.15f)
+        val title = draw(playing.copy(title = "You're Gonna Get It"), 152, 106).findViewById<TextView>(R.id.title)
+        assertEquals(0, title.layout.getEllipsisCount(0))
+    }
+
+    @Test fun `all three buttons and the title show at every usual size`() {
+        RuntimeEnvironment.setFontScale(1.15f)
+        for ((w, h) in listOf(322 to 224, 322 to 106, 238 to 224, 152 to 224, 152 to 106, 152 to 100)) {
             val view = draw(playing, w, h)
-            for (id in listOf(R.id.previous, R.id.play_pause, R.id.next)) assertTrue(view.findViewById<View>(id).isShownWithin(view))
+            for (id in listOf(R.id.title, R.id.previous, R.id.play_pause, R.id.next)) assertTrue("$w x $h", view.findViewById<View>(id).isShownWithin(view))
         }
     }
 
@@ -193,12 +219,12 @@ class WidgetRendererTest {
     @Test fun `draws previews`() {
         val art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
         Canvas(art).drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 300f, 300f, 0xFF3366CC.toInt(), 0xFFEE8855.toInt(), Shader.TileMode.CLAMP) })
-        val track = playing.copy(title = "A fairly long song title here", artist = "Some Artist", art = art)
-        RuntimeEnvironment.setFontScale(1.1f)
+        val track = playing.copy(title = "You're Gonna Get It", artist = "311", art = art)
+        RuntimeEnvironment.setFontScale(1.15f)
         for (night in listOf("notnight", "night")) {
             RuntimeEnvironment.setQualifiers("+$night-xhdpi")
             for ((name, state) in mapOf("playing" to track, "idle" to PlayerState.Idle, "setup" to PlayerState.NeedsAccess)) {
-                for ((w, h) in listOf(322 to 224, 322 to 106, 152 to 224, 152 to 106, 340 to 60, 180 to 60, 322 to 342)) {
+                for ((w, h) in listOf(322 to 224, 322 to 106, 152 to 224, 152 to 106, 340 to 60, 180 to 60, 322 to 342, 238 to 224)) {
                     val view = draw(state, w, h)
                     val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
                     view.draw(Canvas(image))

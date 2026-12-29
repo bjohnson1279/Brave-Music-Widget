@@ -11,7 +11,9 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import kotlin.math.max
@@ -43,9 +45,9 @@ class WidgetRenderer(
             // Artwork on top is dropped when low, which leaves the text over the buttons.
             width < MIN_SIDE_WIDTH || height > width * 0.9f ->
                 when {
-                    height < 58 + 42 * textScale -> R.layout.widget_strip
-                    // Tall enough for a two-line title, not so tall that it leaves a hole.
-                    width < MIN_SIDE_WIDTH && height < 320 && height * (1 - STACK_ART_SHARE) >= 58 + 62 * textScale ->
+                    height < 58 + 22 * textScale -> R.layout.widget_strip
+                    // Two columns: tall enough for a two-line title, not so tall that it leaves a hole.
+                    width < MAX_STACK_WIDTH && height < 320 && height * (1 - STACK_ART_SHARE) >= 58 + 62 * textScale ->
                         R.layout.widget_stack
                     else -> R.layout.widget_tall
                 }
@@ -79,12 +81,16 @@ class WidgetRenderer(
                 hideIf(views, R.id.previous, width < 140)
             }
             R.layout.widget_tall -> {
+                // Low and narrow, such as 2x1: the title and all the buttons matter more than the artist.
+                hideIf(views, R.id.subtitle, height < 58 + 41 * textScale)
+                fitTitle(views, width - 24, 16 downTo 12)
                 bindArt(views, width, (height - 58 - 42 * textScale).toInt(), Edge.TOP)
                 hideIf(views, R.id.previous, width < 140)
             }
             R.layout.widget_split -> {
                 bindArt(views, height / 2, height / 2, Edge.TOP_START)
                 views.setInt(R.id.art, "setMaxWidth", (height / 2 * density).toInt())
+                fitTitle(views, width - height / 2 - 32, 20 downTo 16)
             }
             else -> {
                 bindArt(views, sideArt, height, Edge.START)
@@ -92,6 +98,23 @@ class WidgetRenderer(
             }
         }
         return views
+    }
+
+    /** Shrinks a title that almost fits on one line, so that no single word is cut off or left on a second. */
+    private fun fitTitle(views: RemoteViews, width: Int, sizes: IntProgression) {
+        val title = when (state) {
+            is PlayerState.Active -> state.title ?: context.getString(R.string.unknown_title)
+            PlayerState.Idle -> context.getString(R.string.idle_title)
+            PlayerState.NeedsAccess -> context.getString(R.string.access_title)
+            PlayerState.BraveMissing -> context.getString(R.string.missing_title)
+        }
+        val paint = Paint().apply { typeface = Typeface.DEFAULT_BOLD }
+        val size = sizes.firstOrNull { sp ->
+            paint.textSize =
+                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp.toFloat(), context.resources.displayMetrics)
+            paint.measureText(title) <= (width - 2) * density
+        }
+        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, (size ?: sizes.first).toFloat())
     }
 
     private fun hideIf(views: RemoteViews, id: Int, hide: Boolean) {
@@ -198,7 +221,8 @@ class WidgetRenderer(
         const val MAX_ART_PX = 500
         private const val SIDE_ART_SHARE = 0.44f
         /** Matches the weights in widget_stack.xml. */
-        private const val STACK_ART_SHARE = 0.42f
+        private const val STACK_ART_SHARE = 0.38f
+        private const val MAX_STACK_WIDTH = 200
         private const val MIN_SIDE_WIDTH = 270
         private const val MIN_SIDE_CONTENT = 160
         private const val MIN_ART = 48

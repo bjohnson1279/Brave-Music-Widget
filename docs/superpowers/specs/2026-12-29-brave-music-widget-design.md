@@ -10,7 +10,7 @@ YouTube Music mobile sites) from the Home screen, without opening the browser.
 - Tapping artwork or text opens Brave. Idle state offers "Open Brave".
 - Resizable, light and dark. 4x2: square artwork top left with the text beside it, buttons
   across the full bottom half. 4x1: artwork fills the left side, text above buttons.
-  2x2: artwork across the top 42%, text and full-width buttons below.
+  2x2: artwork across the top 38%, text and full-width buttons below.
   Other tall shapes: artwork on top. Very low: a single row.
   Artwork is cropped to fill its area.
 

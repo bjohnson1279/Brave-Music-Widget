@@ -11,7 +11,7 @@
         android:id="@+id/art"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="42"
+        android:layout_weight="38"
         android:contentDescription="@string/artwork"
         android:scaleType="centerCrop"
         android:src="@drawable/art_placeholder" />
@@ -19,7 +19,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="58"
+        android:layout_weight="62"
         android:orientation="vertical"
         android:paddingHorizontal="8dp"
         android:paddingTop="4dp"
@@ -40,6 +40,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:gravity="center"
+                android:breakStrategy="balanced"
                 android:maxLines="2"
                 android:text="@string/idle_title"
                 android:textColor="@color/widget_text"
