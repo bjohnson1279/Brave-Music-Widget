@@ -18,15 +18,30 @@ class MediaListenerService : NotificationListenerService() {
     private var watched: List<MediaController> = emptyList()
 
     private val sessionsChanged =
-        MediaSessionManager.OnActiveSessionsChangedListener { watch(it.orEmpty()) }
+        MediaSessionManager.OnActiveSessionsChangedListener {
+            EventLog.add(this, "sessions changed: ${EventLog.describe(it.orEmpty())}")
+            watch(it.orEmpty())
+        }
 
     private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) = scheduleRedraw()
-        override fun onMetadataChanged(metadata: MediaMetadata?) = scheduleRedraw()
-        override fun onSessionDestroyed() = scheduleRedraw()
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            EventLog.add(this@MediaListenerService, "playback: state=${state?.state}")
+            scheduleRedraw()
+        }
+
+        override fun onMetadataChanged(metadata: MediaMetadata?) {
+            EventLog.add(this@MediaListenerService, "metadata: ${metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)}")
+            scheduleRedraw()
+        }
+
+        override fun onSessionDestroyed() {
+            EventLog.add(this@MediaListenerService, "session destroyed")
+            scheduleRedraw()
+        }
     }
 
     override fun onListenerConnected() {
+        EventLog.add(this, "listener connected")
         val manager = getSystemService(MediaSessionManager::class.java)
         val component = BraveMedia.listenerComponent(this)
         try {
@@ -39,6 +54,7 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        EventLog.add(this, "listener disconnected")
         stopWatching()
         scheduleRedraw()
     }

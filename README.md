@@ -32,6 +32,12 @@ Android only shows media sessions to apps with notification access. The app has
 no internet permission, does not read notifications, and on Android 12 and later
 asks the system not to deliver any to it.
 
+## Troubleshooting
+
+If the widget shows the wrong thing, open the app right away and tap **Copy report**.
+It lists what Android told the widget, including recent Brave track titles. The
+report stays on the phone until you paste it somewhere.
+
 ## Develop
 
 `./gradlew testDebugUnitTest lintDebug assembleDebug` (JDK 21 and the Android SDK).

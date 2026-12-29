@@ -23,6 +23,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
 
     private fun control(context: Context, action: String) {
         val controller = BraveMedia.controller(context)
+        EventLog.add(context, "tap: ${action.substringAfterLast('.')}")
         if (controller == null) {
             updateAll(context) // Brave stopped since the last draw.
             return
@@ -48,9 +49,15 @@ class MusicWidgetProvider : AppWidgetProvider() {
         private fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
             if (ids.isEmpty()) return
             val controller = BraveMedia.controller(context)
-            val state = BraveMedia.state(context, controller)
-            val renderer = WidgetRenderer(context, state, controller?.sessionActivity)
-            ids.forEach { manager.updateAppWidget(it, renderer.render(manager.getAppWidgetOptions(it))) }
+            try {
+                val state = BraveMedia.state(context, controller)
+                val renderer = WidgetRenderer(context, state, controller?.sessionActivity)
+                ids.forEach { manager.updateAppWidget(it, renderer.render(manager.getAppWidgetOptions(it))) }
+                EventLog.add(context, "drew: ${(state as? PlayerState.Active)?.title ?: state.javaClass.simpleName}")
+            } catch (e: RuntimeException) {
+                EventLog.add(context, "draw failed: $e at ${e.stackTrace.firstOrNull()}")
+                throw e
+            }
         }
     }
 }

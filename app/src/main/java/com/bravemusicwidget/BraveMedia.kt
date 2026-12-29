@@ -17,12 +17,15 @@ object BraveMedia {
         context.getSystemService(NotificationManager::class.java)
             .isNotificationListenerAccessGranted(listenerComponent(context))
 
-    fun controller(context: Context): MediaController? {
-        if (!hasAccess(context)) return null
+    fun controller(context: Context): MediaController? = pick(sessions(context))
+
+    /** Every app's active sessions, in Android's order of priority. */
+    fun sessions(context: Context): List<MediaController> {
+        if (!hasAccess(context)) return emptyList()
         return try {
-            pick(context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listenerComponent(context)))
+            context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listenerComponent(context))
         } catch (_: SecurityException) {
-            null // Access was revoked between the check and the call.
+            emptyList() // Access was revoked between the check and the call.
         }
     }
 

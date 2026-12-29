@@ -29,4 +29,8 @@
     <string name="setup_widget">2. Add the widget</string>
     <string name="setup_widget_how">Tap below, or touch and hold your Home screen and look under Widgets.</string>
     <string name="add_widget">Add to Home screen</string>
+    <string name="setup_trouble">Troubleshooting</string>
+    <string name="setup_trouble_how">Copies a short history of what the widget saw, including recent track titles from Brave and the names of other apps playing media. Nothing is sent anywhere.</string>
+    <string name="copy_report">Copy report</string>
+    <string name="report_copied">Report copied</string>
 </resources>
